@@ -116,7 +116,7 @@
   #rpModal .rp-hint { padding: 0 16px; color: #888; font-size: 12px; }
 
   /* 토스트(alert 대체) */
-  #rpToast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%);
+  #rpToast { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
     background: #222; color: #fff; padding: 10px 18px; border-radius: 8px; z-index: 10001;
     font: 13px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif;
     opacity: 0; transition: opacity .2s; pointer-events: none; }
