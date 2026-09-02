@@ -59,6 +59,8 @@
   #reviewPanel .rp-head button { background: none; border: none; color: inherit;
     opacity: .7; cursor: pointer; font-size: 10px; padding: 2px; line-height: 1; }
   #reviewPanel .rp-head button:hover { opacity: 1; }
+  #reviewPanel .rp-head .rp-gear { display: none; font-size: 12px; }
+  #reviewPanel:not(.collapsed) .rp-head .rp-gear { display: inline-block; }
 
   #reviewPanel .rp-body { background: #fff; overflow-y: auto; }
   #reviewPanel.collapsed .rp-body { display: none; }
@@ -77,8 +79,9 @@
   #reviewPanel .rp-del:hover { background: #fdecec; color: #c0392b; }
 
   #reviewPanel .rp-table-opts { display: flex; flex-direction: column; gap: 4px;
-    padding: 8px 10px; background: #fff; border-top: 1px solid #eceef1; font-size: 11.5px; color: #3f4854; }
-  #reviewPanel.collapsed .rp-table-opts { display: none; }
+    padding: 8px 10px; background: #fbfbfc; border-bottom: 1px solid #eceef1; font-size: 11.5px; color: #3f4854; }
+  #reviewPanel.collapsed .rp-table-opts,
+  #reviewPanel .rp-table-opts[hidden] { display: none; }
   #reviewPanel .rp-table-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   #reviewPanel .rp-table-opts input { margin: 0; }
   #reviewPanel .rp-foot { display: flex; background: #fff; border-top: 1px solid #eceef1; }
@@ -288,12 +291,13 @@
     panel.id = 'reviewPanel';
     panel.innerHTML =
       '<div class="rp-head"><span>📝 <em class="rp-label">코멘트 </em><b class="rp-count">0</b><i>건</i></span>' +
+      '<button class="rp-gear" title="표 정렬 설정">⚙</button>' +
       '<button class="rp-toggle">▲</button></div>' +
-      '<div class="rp-body"></div>' +
-      '<div class="rp-table-opts">' +
+      '<div class="rp-table-opts" hidden>' +
       '<label><input type="checkbox" class="rp-opt-table-center"> 표 가운데 배치</label>' +
       '<label><input type="checkbox" class="rp-opt-cell-center"> 표 내용 가운데 정렬</label>' +
       '</div>' +
+      '<div class="rp-body"></div>' +
       '<div class="rp-foot"><button class="rp-clear">비우기</button>' +
       '<button class="rp-copy">코멘트 복사</button></div>';
     document.body.appendChild(panel);
@@ -301,12 +305,18 @@
     const listEl = panel.querySelector('.rp-body');
     const countEl = panel.querySelector('.rp-count');
     const toggleBtn = panel.querySelector('.rp-toggle');
+    const gearBtn = panel.querySelector('.rp-gear');
+    const tableOptsEl = panel.querySelector('.rp-table-opts');
 
-    // ── 표 정렬 옵션(문서별 저장) ────────────────────────────────
+    // ── 표 정렬 옵션(문서별 저장, 톱니바퀴로 펼침) ─────────────────
     const tableStyleEl = document.createElement('style');
     document.head.appendChild(tableStyleEl);
     const optTableCenter = panel.querySelector('.rp-opt-table-center');
     const optCellCenter = panel.querySelector('.rp-opt-cell-center');
+    gearBtn.onclick = (e) => {
+      e.stopPropagation();
+      tableOptsEl.hidden = !tableOptsEl.hidden;
+    };
 
     function tableOptsKey() { return 'reviewTableOpts:v1:' + docKey(); }
     function loadTableOpts() {
@@ -338,6 +348,7 @@
     function setCollapsed(on) {
       panel.classList.toggle('collapsed', on);
       toggleBtn.textContent = on ? '▲' : '▼';
+      if (on) tableOptsEl.hidden = true;
     }
     panel.querySelector('.rp-head').onclick = () => {
       setCollapsed(!panel.classList.contains('collapsed'));
