@@ -98,7 +98,7 @@
     box-shadow: 0 10px 40px rgba(0,0,0,.3); overflow: hidden; }
   #rpModal.rp-positioned .rp-dlg { position: fixed; margin: 0; }
   #rpModal .rp-titlebar { padding: 8px 16px; cursor: move; user-select: none;
-    background: #24292f; border-bottom: 1px solid #24292f;
+    background: #4b5563; border-bottom: 1px solid #4b5563;
     font-size: 12px; font-weight: 600; color: #fff; }
   #rpModal .rp-quote { padding: 12px 16px; background: #f4f5f7; border-bottom: 1px solid #dfe3e8;
     color: #444c56; max-height: 120px; overflow: auto; white-space: pre-wrap; font-size: 13px; }
