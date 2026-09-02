@@ -18,7 +18,10 @@
   if (window.__reviewNotesLoaded) return;
   window.__reviewNotesLoaded = true;
 
-  var CSS = `  mark[data-note-id] { background: #e8e3d3 !important; box-shadow: inset 0 -2px 0 #b8ae93; cursor: pointer; color: inherit; }
+  var CSS = `  table { margin-left: auto; margin-right: auto; }
+  table th, table td { text-align: center; }
+
+  mark[data-note-id] { background: #e8e3d3 !important; box-shadow: inset 0 -2px 0 #b8ae93; cursor: pointer; color: inherit; }
   mark[data-note-id]:hover { background: #dcd5bd !important; }
   mark[data-note-id].rp-flash { animation: rp-flash-anim 1s ease; }
   @keyframes rp-flash-anim {
