@@ -18,10 +18,7 @@
   if (window.__reviewNotesLoaded) return;
   window.__reviewNotesLoaded = true;
 
-  var CSS = `  table { margin-left: auto; margin-right: auto; }
-  table th, table td { text-align: center; }
-
-  mark[data-note-id] { background: #e8e3d3 !important; box-shadow: inset 0 -2px 0 #b8ae93; cursor: pointer; color: inherit; }
+  var CSS = `  mark[data-note-id] { background: #e8e3d3 !important; box-shadow: inset 0 -2px 0 #b8ae93; cursor: pointer; color: inherit; }
   mark[data-note-id]:hover { background: #dcd5bd !important; }
   mark[data-note-id].rp-flash { animation: rp-flash-anim 1s ease; }
   @keyframes rp-flash-anim {
@@ -79,6 +76,11 @@
     border-radius: 4px; font-size: 12px; }
   #reviewPanel .rp-del:hover { background: #fdecec; color: #c0392b; }
 
+  #reviewPanel .rp-table-opts { display: flex; flex-direction: column; gap: 4px;
+    padding: 8px 10px; background: #fff; border-top: 1px solid #eceef1; font-size: 11.5px; color: #3f4854; }
+  #reviewPanel.collapsed .rp-table-opts { display: none; }
+  #reviewPanel .rp-table-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #reviewPanel .rp-table-opts input { margin: 0; }
   #reviewPanel .rp-foot { display: flex; background: #fff; border-top: 1px solid #eceef1; }
   #reviewPanel.collapsed .rp-foot { display: none; }
   #reviewPanel .rp-foot button { flex: 1; padding: 9px 6px; border: none; cursor: pointer;
@@ -288,6 +290,10 @@
       '<div class="rp-head"><span>📝 <em class="rp-label">코멘트 </em><b class="rp-count">0</b><i>건</i></span>' +
       '<button class="rp-toggle">▲</button></div>' +
       '<div class="rp-body"></div>' +
+      '<div class="rp-table-opts">' +
+      '<label><input type="checkbox" class="rp-opt-table-center"> 표 가운데 배치</label>' +
+      '<label><input type="checkbox" class="rp-opt-cell-center"> 표 내용 가운데 정렬</label>' +
+      '</div>' +
       '<div class="rp-foot"><button class="rp-clear">비우기</button>' +
       '<button class="rp-copy">코멘트 복사</button></div>';
     document.body.appendChild(panel);
@@ -295,6 +301,36 @@
     const listEl = panel.querySelector('.rp-body');
     const countEl = panel.querySelector('.rp-count');
     const toggleBtn = panel.querySelector('.rp-toggle');
+
+    // ── 표 정렬 옵션(문서별 저장) ────────────────────────────────
+    const tableStyleEl = document.createElement('style');
+    document.head.appendChild(tableStyleEl);
+    const optTableCenter = panel.querySelector('.rp-opt-table-center');
+    const optCellCenter = panel.querySelector('.rp-opt-cell-center');
+
+    function tableOptsKey() { return 'reviewTableOpts:v1:' + docKey(); }
+    function loadTableOpts() {
+      try {
+        const raw = localStorage.getItem(tableOptsKey());
+        return raw ? JSON.parse(raw) : { tableCenter: true, cellCenter: true };
+      } catch (err) { return { tableCenter: true, cellCenter: true }; }
+    }
+    function saveTableOpts(opts) {
+      try { localStorage.setItem(tableOptsKey(), JSON.stringify(opts)); } catch (err) { /* 저장 실패 무시 */ }
+    }
+    function applyTableOpts() {
+      const rules = [];
+      if (optTableCenter.checked) rules.push('table { margin-left: auto; margin-right: auto; }');
+      if (optCellCenter.checked) rules.push('table th, table td { text-align: center; }');
+      tableStyleEl.textContent = rules.join('\n');
+      saveTableOpts({ tableCenter: optTableCenter.checked, cellCenter: optCellCenter.checked });
+    }
+    const tableOpts = loadTableOpts();
+    optTableCenter.checked = tableOpts.tableCenter;
+    optCellCenter.checked = tableOpts.cellCenter;
+    applyTableOpts();
+    optTableCenter.addEventListener('change', applyTableOpts);
+    optCellCenter.addEventListener('change', applyTableOpts);
 
     // 기본은 접힌 상태. 머리말 어디를 눌러도 펼쳐진다.
     panel.classList.add('collapsed');
