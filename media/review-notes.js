@@ -246,11 +246,13 @@
     mRemove.onclick = () => closeModal('__remove__');
     // LLM에 바로 붙여넣을 수 있도록 '코멘트 복사'와 같은 템플릿으로 복사한다(팝업은 닫지 않는다).
     mCopy.onclick = () => {
+      const instruction = mInput.value.trim();
+      if (!instruction) { showToast('코멘트를 먼저 입력하세요.'); return; }
       const src = sourceUri();
       const header = src ? '파일: ' + displayPath(src) + '\n\n' : '';
       const body = '[검토대상]\n' +
         (modalLine ? '- 위치: L' + modalLine + '\n' : '') +
-        '- 본문: "' + mQuote.textContent + '"\n- 코멘트: ' + mInput.value.trim() + '\n\n';
+        '- 본문: "' + mQuote.textContent + '"\n- 코멘트: ' + instruction + '\n\n';
       copyText(header + body, '복사했습니다.');
     };
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeModal(null); });
