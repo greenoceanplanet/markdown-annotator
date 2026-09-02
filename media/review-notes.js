@@ -258,7 +258,9 @@
       copyText(header + body, '복사했습니다.');
     };
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeModal(null); });
-    modal.addEventListener('keydown', (e) => {
+    // 포커스가 입력창 밖(패널, 본문 등)에 있어도 팝업이 열려 있으면 단축키가 먹도록 document 에 건다.
+    document.addEventListener('keydown', (e) => {
+      if (modal.hidden) return;
       if (e.key === 'Escape') { e.preventDefault(); closeModal(null); }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); mOk.click(); }
       // Shift+Alt+C: 코멘트 팝업에서 바로 복사(복사 버튼이 보일 때만).
