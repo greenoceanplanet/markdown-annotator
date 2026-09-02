@@ -97,9 +97,9 @@
   #rpModal .rp-dlg { background: #fff; border-radius: 10px; width: min(520px, 92vw);
     box-shadow: 0 10px 40px rgba(0,0,0,.3); overflow: hidden; }
   #rpModal.rp-positioned .rp-dlg { position: fixed; margin: 0; }
-  #rpModal .rp-titlebar { height: 14px; cursor: move; user-select: none;
-    background: repeating-linear-gradient(90deg, #d0d7de 0 2px, transparent 2px 6px);
-    background-size: 100% 2px; background-position: center; background-repeat: no-repeat; }
+  #rpModal .rp-titlebar { padding: 8px 16px; cursor: move; user-select: none;
+    background: #f4f5f7; border-bottom: 1px solid #dfe3e8;
+    font-size: 12px; font-weight: 600; color: #57606a; }
   #rpModal .rp-quote { padding: 12px 16px; background: #f4f5f7; border-bottom: 1px solid #dfe3e8;
     color: #444c56; max-height: 120px; overflow: auto; white-space: pre-wrap; font-size: 13px; }
   #rpModal .rp-label { padding: 12px 16px 0; font-weight: bold; }
@@ -156,7 +156,7 @@
     modal.hidden = true;
     modal.innerHTML =
       '<div class="rp-dlg" role="dialog" aria-modal="true">' +
-      '<div class="rp-titlebar" title="드래그해서 이동"></div>' +
+      '<div class="rp-titlebar" title="드래그해서 이동"><span class="rp-title-text"></span></div>' +
       '<div class="rp-quote"></div>' +
       '<div class="rp-label"></div>' +
       '<textarea class="rp-input"></textarea>' +
@@ -170,6 +170,7 @@
       '</div>';
     document.body.appendChild(modal);
 
+    const mTitle = modal.querySelector('.rp-title-text');
     const mQuote = modal.querySelector('.rp-quote');
     const mLabel = modal.querySelector('.rp-label');
     const mInput = modal.querySelector('.rp-input');
@@ -223,6 +224,7 @@
     // opts: { quote, label, value, showInput, showRemove, okText }
     function openModal(opts) {
       if (resolveModal) closeModal(null);   // 열려 있던 팝업은 취소 처리
+      mTitle.textContent = opts.title || '';
       mQuote.textContent = opts.quote || '';
       mQuote.style.display = opts.quote ? '' : 'none';
       mLabel.textContent = opts.label || '';
@@ -674,7 +676,7 @@
     panel.querySelector('.rp-clear').onclick = async () => {
       if (!notes.length) return showToast('남긴 코멘트가 없습니다.');
       const ok = await openModal({
-        label: '남긴 코멘트 ' + notes.length + '건을 모두 삭제할까요?',
+        title: '확인', label: '남긴 코멘트 ' + notes.length + '건을 모두 삭제할까요?',
         showInput: false, okText: '모두 삭제',
       });
       if (!ok) return;
@@ -714,7 +716,7 @@
 
       // mark 를 넣기 전이라 range 시작 위치로 줄번호를 미리 구해 둔다(팝업 복사 버튼용).
       const line = lineOf(range.startContainer);
-      const note = await openModal({ quote: text, label: '이 부분에 대한 코멘트:', line });
+      const note = await openModal({ title: '코멘트 입력', quote: text, label: '이 부분에 대한 코멘트:', line });
       if (!note) return;
 
       // mark 를 넣기 전에 '몇 번째 등장'인지 세어 둔다(넣고 나면 순번이 흔들린다).
@@ -771,7 +773,7 @@
       if (!h) return;
       clearSelection();
       const next = await openModal({
-        quote: collapse(h.original), label: '형광펜 메모:', value: h.memo || '', showRemove: true,
+        title: '형광펜 메모', quote: collapse(h.original), label: '형광펜 메모:', value: h.memo || '', showRemove: true,
         line: lineOf(mark),
       });
       if (next === null) return;
@@ -787,7 +789,7 @@
       if (!n) return;
       clearSelection();
       const next = await openModal({
-        quote: n.display, label: '코멘트:', value: n.instruction, showRemove: true,
+        title: '코멘트 수정', quote: n.display, label: '코멘트:', value: n.instruction, showRemove: true,
         line: (n.mark && lineOf(n.mark)) || n.line,
       });
       if (next === null) return;
@@ -914,7 +916,7 @@
       if (ok) { done(); return; }
       console.log(text);
       // 자동 복사가 막힌 환경(웹뷰 CSP 등) — 팝업에 띄워 직접 긁어 복사하도록 한다.
-      openModal({ label: '자동 복사가 막혀 있습니다. 아래 내용을 직접 선택해 복사하세요 (Ctrl+A, Ctrl+C):', value: text, showInput: true, okText: '닫기' });
+      openModal({ title: '자동 복사 실패', label: '자동 복사가 막혀 있습니다. 아래 내용을 직접 선택해 복사하세요 (Ctrl+A, Ctrl+C):', value: text, showInput: true, okText: '닫기' });
     }
 
     render();
