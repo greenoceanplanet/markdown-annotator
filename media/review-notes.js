@@ -18,18 +18,29 @@
   if (window.__reviewNotesLoaded) return;
   window.__reviewNotesLoaded = true;
 
-  var CSS = `  mark[data-note-id] { background: #e8e3d3 !important; box-shadow: inset 0 -2px 0 #b8ae93; cursor: pointer; color: inherit; }
-  mark[data-note-id]:hover { background: #dcd5bd !important; }
+  var CSS = `  /* 하이라이트 색은 변수로 두고, 다크 테마에서는 반투명 색으로 바꿔 흰 글자가 묻히지 않게 한다. */
+  body {
+    --rp-note-bg: #e8e3d3; --rp-note-bg-hover: #dcd5bd; --rp-note-line: #b8ae93;
+    --rp-hl-bg: #fff59d; --rp-hl-bg-hover: #ffee80; --rp-hl-line: #e6d34d;
+    --rp-flash-bg: #ffe58a; --rp-dot-ring: #fff;
+  }
+  body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light) {
+    --rp-note-bg: rgba(200, 190, 160, .22); --rp-note-bg-hover: rgba(200, 190, 160, .34); --rp-note-line: #a89d7c;
+    --rp-hl-bg: rgba(255, 230, 80, .26); --rp-hl-bg-hover: rgba(255, 230, 80, .38); --rp-hl-line: #c9b43a;
+    --rp-flash-bg: rgba(255, 210, 60, .55); --rp-dot-ring: #1e1e1e;
+  }
+  mark[data-note-id] { background: var(--rp-note-bg) !important; box-shadow: inset 0 -2px 0 var(--rp-note-line); cursor: pointer; color: inherit; }
+  mark[data-note-id]:hover { background: var(--rp-note-bg-hover) !important; }
   mark[data-note-id].rp-flash { animation: rp-flash-anim 1s ease; }
   @keyframes rp-flash-anim {
-    0%, 100% { background: #e8e3d3; }
-    30% { background: #ffe58a; }
+    0%, 100% { background: var(--rp-note-bg); }
+    30% { background: var(--rp-flash-bg); }
   }
-  mark[data-hl-id] { background: #fff59d !important; box-shadow: inset 0 -2px 0 #e6d34d; cursor: pointer; color: inherit; position: relative; }
-  mark[data-hl-id]:hover { background: #ffee80 !important; }
+  mark[data-hl-id] { background: var(--rp-hl-bg) !important; box-shadow: inset 0 -2px 0 var(--rp-hl-line); cursor: pointer; color: inherit; position: relative; }
+  mark[data-hl-id]:hover { background: var(--rp-hl-bg-hover) !important; }
   mark[data-hl-id].rp-flash { animation: rp-flash-anim 1s ease; }
   mark[data-hl-id][data-hl-memo]::after { content: ''; position: absolute; top: -3px; right: -1px;
-    width: 6px; height: 6px; border-radius: 50%; background: #d97706; box-shadow: 0 0 0 1px #fff; }
+    width: 6px; height: 6px; border-radius: 50%; background: #d97706; box-shadow: 0 0 0 1px var(--rp-dot-ring); }
 
   /* 코멘트 패널 — 머리말과 버튼이 한 장의 카드로 보이도록 묶는다. */
   /* 평소엔 반투명하게 비켜 있다가, 마우스를 올리면 또렷해진다. */

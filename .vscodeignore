@@ -2,6 +2,7 @@
 .gitignore
 .vscodeignore
 .playwright-mcp/**
+.kilo/**
 node_modules/**
 pnpm-lock.yaml
 *.vsix
