@@ -6,6 +6,8 @@ Add comments and highlights right in the VS Code Markdown preview, then copy all
 
 The interface is in English, or in Korean when the VS Code display language is Korean.
 
+![Markdown preview with the table of contents on the left, a highlight and two comments in the text, and the comment list at the bottom right](images/overview-en.png)
+
 ## Usage
 
 1. Open a Markdown file, then open the preview (`Ctrl+K V`).
@@ -16,6 +18,10 @@ The interface is in English, or in Korean when the VS Code display language is K
 4. Press `Copy comments` to copy every comment to the clipboard as a prompt you can paste into an AI agent.
 
 Comments and highlights are saved separately for each file, so they are still there when you reopen the preview. If the text changes and a comment can no longer be placed, it stays in the list.
+
+A memo on a highlight looks like this:
+
+![Dialog for writing a memo on a highlight](images/memo-en.png)
 
 ### Table of contents
 

@@ -1,5 +1,6 @@
 .git/**
 .vscode/**
+images/**
 .gitignore
 .vscodeignore
 .playwright-mcp/**
