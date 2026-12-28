@@ -455,9 +455,9 @@
         row.onclick = () => {
           if (!n.mark) { showToast(t('본문에서 이 코멘트의 위치를 찾지 못했습니다.', 'Could not find this comment in the document.')); return; }
           n.mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          n.mark.classList.remove('rp-flash');
+          n.marks.forEach(m => m.classList.remove('rp-flash'));
           void n.mark.offsetWidth; // 재실행을 위해 리플로우 강제
-          n.mark.classList.add('rp-flash');
+          n.marks.forEach(m => m.classList.add('rp-flash'));
         };
         listEl.appendChild(row);
       });
@@ -533,13 +533,15 @@
       }
     }
 
+    const TOOL_UI = '#reviewPanel, #rpModal, #rpToast, #rpToc, #rpSelBar, script, style, noscript';
+
     // 본문 텍스트 노드만 모은다(도구 UI·스크립트는 제외).
     function contentTextNodes() {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode(n) {
           if (!n.nodeValue) return NodeFilter.FILTER_REJECT;
           const el = n.parentElement;
-          if (!el || el.closest('#reviewPanel, #rpModal, #rpToast, #rpToc, script, style, noscript')) {
+          if (!el || el.closest(TOOL_UI)) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;
@@ -643,52 +645,120 @@
     // 목록·팝업·복사문에 쓸 한 줄짜리 문구.
     function collapse(text) { return text.replace(/\s+/g, ' ').trim(); }
 
-    // 범위 안의 노드를 그대로 <mark> 로 옮겨 담는다.
-    // textContent 로 갈아끼우면 줄바꿈·태그가 사라져 본문 텍스트가 달라지고,
-    // 그러면 다음 번 복원 때 같은 문구를 못 찾는다.
-    function wrap(range, id, title) {
-      const mark = document.createElement('mark');
-      mark.dataset.noteId = id;
-      mark.title = title;
-      mark.appendChild(range.extractContents());
-      range.insertNode(mark);
-      return unwrapBlockChild(mark);
+    // 쪼개면 깨지는 요소. 일부만 선택돼도 통째로 감싼다.
+    const ATOMIC = '.katex, svg, math';
+
+    // 범위 안의 글자를 <mark> 로 감싸고, 만든 mark 를 문서 순서대로 돌려준다.
+    // 범위를 통째로 <mark> 하나에 옮기면 <td>·<li>·<p> 가 제자리에서 빠져나와
+    // 표나 문단이 깨진다. 그래서 블록 구조는 건드리지 않고, 블록마다 그 안에서
+    // 이어지는 인라인 노드끼리만 감싼다. 본문 텍스트도 그대로라 복원에 지장이 없다.
+    function paint(range, setup) {
+      // 경계에 걸친 텍스트 노드를 잘라, 각 노드가 범위 안 아니면 밖이 되게 한다.
+      const e = range.endContainer;
+      if (e.nodeType === 3 && range.endOffset < e.nodeValue.length) e.splitText(range.endOffset);
+      const s = range.startContainer;
+      if (s.nodeType === 3 && range.startOffset > 0) {
+        const collapsed = range.collapsed;
+        const rest = s.splitText(range.startOffset);
+        if (!collapsed) range.setStart(rest, 0);
+      }
+
+      const inRange = (n) => {
+        const len = n.nodeType === 3 ? n.nodeValue.length : n.childNodes.length;
+        return range.comparePoint(n, 0) === 0 && range.comparePoint(n, len) === 0;
+      };
+      // 요소의 글자가 모두 범위 안에 있는지. 글자가 없는 요소(img, br)는 요소 자체로 본다.
+      const covered = (n) => {
+        if (n.nodeType === 3) return inRange(n);
+        const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+        let any = false, x;
+        while ((x = w.nextNode())) {
+          if (!x.nodeValue) continue;
+          if (!inRange(x)) return false;
+          any = true;
+        }
+        return any || inRange(n);
+      };
+      const inline = (n) => {
+        if (n.nodeType === 3) return true;
+        if (n.nodeType !== 1) return false;
+        if (n.matches(ATOMIC)) return true;
+        const d = getComputedStyle(n).display;
+        if (d !== 'inline') return d.startsWith('inline');
+        return Array.from(n.childNodes).every(c => c.nodeType === 8 || inline(c));
+      };
+      const blank = n => n.nodeType === 3 && !n.nodeValue.trim();
+
+      const runs = [];
+      const visit = (parent) => {
+        let run = [];
+        const flush = () => {
+          if (!run.length) return;
+          // 셀·행·문단 사이의 공백뿐인 노드는 감싸지 않는다(<tr> 안의 <mark> 는 표를 깨뜨린다).
+          const before = run[0].previousSibling, after = run[run.length - 1].nextSibling;
+          if (!run.every(blank) || (before && after && inline(before) && inline(after))) runs.push(run);
+          run = [];
+        };
+        Array.from(parent.childNodes).forEach(n => {
+          if (n.nodeType === 3) {
+            if (n.nodeValue && inRange(n)) run.push(n); else flush();
+            return;
+          }
+          if (n.nodeType !== 1 || !range.intersectsNode(n) || n.matches(TOOL_UI) ||
+            getComputedStyle(n).display === 'none') { flush(); return; }
+          if (n.matches(ATOMIC) || (inline(n) && covered(n))) { run.push(n); return; }
+          flush();
+          visit(n);
+        });
+        flush();
+      };
+      let root = range.commonAncestorContainer;
+      if (root.nodeType !== 1) root = root.parentElement;
+      for (let a; (a = root.closest(ATOMIC)); ) root = a.parentElement;
+      visit(root);
+      if (!runs.length) throw new Error('nothing to mark');
+
+      return runs.map(run => {
+        const mark = document.createElement('mark');
+        setup(mark);
+        run[0].parentNode.insertBefore(mark, run[0]);
+        mark.append(...run);
+        return mark;
+      });
     }
 
-    // 형광펜 title(hover 툴팁)을 메모 유무에 맞춰 갱신한다.
-    function setHighlightTitle(mark, memo) {
-      mark.title = memo ? t('메모: ', 'Memo: ') + memo + t(' (클릭: 메모 수정)', ' (click to edit)') : t('클릭: 메모 추가', 'Click to add a memo');
+    // paint 를 되돌린다.
+    function unpaint(marks) {
+      (marks || []).forEach(mark => {
+        const parent = mark.parentNode;
+        if (!parent) return;
+        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+        parent.removeChild(mark);
+        parent.normalize();
+      });
+    }
+
+    const noteTitle = instruction => instruction + t(' (클릭: 수정/삭제)', ' (click to edit or delete)');
+
+    function wrap(range, id, instruction) {
+      return paint(range, mark => {
+        mark.dataset.noteId = id;
+        mark.title = noteTitle(instruction);
+      });
+    }
+
+    // 형광펜의 메모 표시를 갱신한다. 점은 마지막 조각에만 찍는다.
+    function applyHighlightMemo(marks, memo) {
+      marks.forEach((mark, i) => {
+        mark.title = memo ? t('메모: ', 'Memo: ') + memo + t(' (클릭: 메모 수정)', ' (click to edit)') : t('클릭: 메모 추가', 'Click to add a memo');
+        if (memo && i === marks.length - 1) mark.dataset.hlMemo = '1'; else delete mark.dataset.hlMemo;
+      });
     }
 
     function wrapHighlight(range, id, memo) {
-      const mark = document.createElement('mark');
-      mark.dataset.hlId = id;
-      setHighlightTitle(mark, memo);
-      mark.appendChild(range.extractContents());
-      range.insertNode(mark);
-      return unwrapBlockChild(mark);
-    }
-
-    // 문단 전체를 선택하면 range 가 <p> 같은 블록 요소째로 걸려, extractContents()
-    // 가 인라인 요소인 <mark> 안에 블록 요소를 통째로 넣어 버린다(HTML 상 비정상
-    // 중첩이라 브라우저가 <mark> 를 무시하고 레이아웃을 깨뜨린다). mark 의 자식이
-    // 블록 요소 하나뿐이면 자리를 맞바꿔 mark 를 그 블록 안으로 넣어 준다.
-    function unwrapBlockChild(mark) {
-      // 앞뒤에 공백뿐인 텍스트 노드가 딸려 와도(개행 등) 블록 자식 판단을 막지 않는다.
-      const kids = Array.from(mark.childNodes);
-      const blank = n => n.nodeType === 3 && !n.nodeValue.trim();
-      const real = kids.filter(n => !blank(n));
-      if (real.length !== 1) return mark;
-      const child = real[0];
-      if (child.nodeType !== 1) return mark;
-      const display = getComputedStyle(child).display;
-      if (display !== 'block' && display !== 'list-item') return mark;
-
-      kids.filter(blank).forEach(n => mark.removeChild(n));
-      mark.parentNode.replaceChild(child, mark);
-      mark.append(...child.childNodes);
-      child.appendChild(mark);
-      return mark;
+      const marks = paint(range, mark => { mark.dataset.hlId = id; });
+      applyHighlightMemo(marks, memo);
+      return marks;
     }
 
     // 마크다운 프리뷰는 본문을 비동기로 채워 넣을 때가 있어, DOMContentLoaded
@@ -722,12 +792,13 @@
           id: String(rec.id), original: rec.original,
           display: rec.display || collapse(rec.original),
           instruction: rec.instruction, occ: rec.occ || 1,
-          line: rec.line || null, mark: null
+          line: rec.line || null, mark: null, marks: []   // mark 는 첫 조각
         };
         const r = rangeForOccurrence(rec.original, note.occ);
         if (r) {
           try {
-            note.mark = wrap(r, note.id, rec.instruction + t(' (클릭: 수정/삭제)', ' (click to edit or delete)'));
+            note.marks = wrap(r, note.id, rec.instruction);
+            note.mark = note.marks[0];
             // 본문이 편집됐을 수 있으니 지금 위치에서 줄 번호를 다시 읽는다.
             note.line = lineOf(note.mark) || note.line;
           } catch (err) {
@@ -767,9 +838,8 @@
         if (!r) return;
         try {
           const memo = rec.memo || '';
-          const mark = wrapHighlight(r, String(rec.id), memo);
-          if (memo) mark.dataset.hlMemo = '1';
-          highlights.push({ id: String(rec.id), original: rec.original, occ: rec.occ || 1, memo, mark });
+          const marks = wrapHighlight(r, String(rec.id), memo);
+          highlights.push({ id: String(rec.id), original: rec.original, occ: rec.occ || 1, memo, mark: marks[0], marks });
         } catch (err) {
           /* 다시 감쌀 수 없는 범위는 건너뛴다 */
         }
@@ -780,13 +850,7 @@
     function removeNote(id) {
       const i = notes.findIndex(n => n.id === id);
       if (i < 0) return;
-      const mark = notes[i].mark;
-      if (mark && mark.parentNode) {
-        const parent = mark.parentNode;
-        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-        parent.removeChild(mark);
-        parent.normalize();
-      }
+      unpaint(notes[i].marks);
       notes.splice(i, 1);
       render();
       save();
@@ -841,16 +905,16 @@
 
       // mark 를 넣기 전에 '몇 번째 등장'인지 세어 둔다(넣고 나면 순번이 흔들린다).
       const occ = occurrenceOf(range, raw);
-      let mark;
+      let marks;
       try {
-        mark = wrap(range, String(++seq), note + t(' (클릭: 수정/삭제)', ' (click to edit or delete)'));
+        marks = wrap(range, String(++seq), note);
       } catch (err) {
         showToast(t('이 범위에는 표시를 넣을 수 없습니다. 한 문단 안에서 선택해 주세요.', 'Cannot add a comment to this selection. Select text within one paragraph.'));
         return;
       }
       notes.push({
-        id: mark.dataset.noteId, original: raw, display: text,
-        instruction: note, occ, line: lineOf(mark), mark
+        id: marks[0].dataset.noteId, original: raw, display: text,
+        instruction: note, occ, line: lineOf(marks[0]), mark: marks[0], marks
       });
       render();
       save();
@@ -862,27 +926,21 @@
       if (!collapse(raw)) return;
 
       const occ = occurrenceOf(range, raw);
-      let mark;
+      let marks;
       try {
-        mark = wrapHighlight(range, String(++hlSeq));
+        marks = wrapHighlight(range, String(++hlSeq), '');
       } catch (err) {
         showToast(t('이 범위에는 형광펜을 칠할 수 없습니다. 한 문단 안에서 선택해 주세요.', 'Cannot highlight this selection. Select text within one paragraph.'));
         return;
       }
-      highlights.push({ id: mark.dataset.hlId, original: raw, occ, memo: '', mark });
+      highlights.push({ id: marks[0].dataset.hlId, original: raw, occ, memo: '', mark: marks[0], marks });
       saveHighlights();
     }
 
     function removeHighlight(id) {
       const i = highlights.findIndex(h => h.id === id);
       if (i < 0) return;
-      const mark = highlights[i].mark;
-      if (mark && mark.parentNode) {
-        const parent = mark.parentNode;
-        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-        parent.removeChild(mark);
-        parent.normalize();
-      }
+      unpaint(highlights[i].marks);
       highlights.splice(i, 1);
       saveHighlights();
     }
@@ -899,8 +957,7 @@
       if (next === null) return;
       if (next === '__remove__') { removeHighlight(h.id); return; }
       h.memo = next;
-      if (h.memo) mark.dataset.hlMemo = '1'; else delete mark.dataset.hlMemo;
-      setHighlightTitle(mark, h.memo);
+      applyHighlightMemo(h.marks, h.memo);
       saveHighlights();
     }
 
@@ -915,7 +972,7 @@
       if (next === null) return;
       if (next === '__remove__' || next === '') { removeNote(n.id); return; }
       n.instruction = next;
-      mark.title = n.instruction + t(' (클릭: 수정/삭제)', ' (click to edit or delete)');
+      n.marks.forEach(m => { m.title = noteTitle(n.instruction); });
       render();
       save();
     }
