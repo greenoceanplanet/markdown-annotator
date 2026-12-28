@@ -186,10 +186,10 @@
   #rpToc .rp-toc-list { flex: 1; overflow-y: auto; padding: 2px 0 12px; }
   #rpToc .rp-toc-item { display: block; width: 100%; box-sizing: border-box; padding: 4px 10px;
     text-align: left; border-left: 2px solid transparent; overflow-wrap: anywhere;
-    font-size: 12px; font-weight: 400; opacity: .72; }
+    font-size: 13px; font-weight: 400; opacity: .72; }
   /* 단계별 위계. 굵기는 단계 표시에만 쓰고, 현재 위치는 배경과 왼쪽 선으로 구분한다. */
   #rpToc .rp-toc-item[data-depth="0"] { font-size: 14px; font-weight: 700; opacity: 1; padding-top: 7px; }
-  #rpToc .rp-toc-item[data-depth="1"] { font-size: 12.5px; font-weight: 600; opacity: .9; }
+  #rpToc .rp-toc-item[data-depth="1"] { font-size: 13.5px; font-weight: 600; opacity: .9; }
   #rpToc .rp-toc-row { position: relative; }
   #rpToc .rp-toc-row[hidden] { display: none; }
   #rpToc .rp-toc-arrow { position: absolute; z-index: 1; top: 4px; width: 16px; height: 18px; padding: 0;
