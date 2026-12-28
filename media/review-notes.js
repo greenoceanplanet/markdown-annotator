@@ -150,7 +150,45 @@
   #rpSelBar button.rp-hl-btn { background: #fff59d; color: #5b5220; }
   #rpSelBar button.rp-hl-btn:hover { background: #ffee80; opacity: 1; }
 
-  @media print { #reviewPanel, #rpModal, #rpToast, #rpSelBar { display: none !important; } }`;
+  /* 목차 — 접으면 왼쪽 여백에 버튼만 남고, 펼치면 본문을 오른쪽으로 밀어 겹치지 않게 한다. */
+  #rpToc { position: fixed; top: 0; left: 0; z-index: 9998; width: 240px; height: 100vh;
+    box-sizing: border-box; display: flex; flex-direction: column;
+    background: var(--vscode-editor-background, #fff); color: var(--vscode-editor-foreground, #1f2430);
+    border-right: 1px solid rgba(128,128,128,.35); user-select: none;
+    font: 12.5px/1.45 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+  #rpToc[hidden] { display: none; }
+  #rpToc button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  #rpToc button:hover { background: rgba(128,128,128,.18); }
+  #rpToc button:focus-visible { outline: 1px solid var(--vscode-focusBorder, #0078d4); outline-offset: -1px; }
+  #rpToc .rp-toc-head { flex: none; display: flex; align-items: center; }
+  #rpToc .rp-toc-levels { display: flex; gap: 2px; padding-right: 6px; }
+  #rpToc .rp-toc-levels button { padding: 2px 6px; border-radius: 4px; font-size: 11px; opacity: .7; white-space: nowrap; }
+  #rpToc .rp-toc-levels button[aria-pressed="true"] { opacity: 1; font-weight: 600; background: rgba(128,128,128,.25); }
+  #rpToc .rp-toc-toggle { flex: 1; white-space: nowrap; padding: 8px 10px; text-align: left; font-weight: 600; }
+  #rpToc .rp-toc-list { flex: 1; overflow-y: auto; padding: 2px 0 12px; }
+  #rpToc .rp-toc-item { display: block; width: 100%; box-sizing: border-box; padding: 4px 10px;
+    text-align: left; border-left: 2px solid transparent; overflow-wrap: anywhere;
+    font-size: 12px; font-weight: 400; opacity: .72; }
+  /* 단계별 위계. 굵기는 단계 표시에만 쓰고, 현재 위치는 배경과 왼쪽 선으로 구분한다. */
+  #rpToc .rp-toc-item[data-depth="0"] { font-size: 14px; font-weight: 700; opacity: 1; padding-top: 7px; }
+  #rpToc .rp-toc-item[data-depth="1"] { font-size: 12.5px; font-weight: 600; opacity: .9; }
+  #rpToc .rp-toc-row { position: relative; }
+  #rpToc .rp-toc-row[hidden] { display: none; }
+  #rpToc .rp-toc-arrow { position: absolute; z-index: 1; top: 4px; width: 16px; height: 18px; padding: 0;
+    border-radius: 3px; font-size: 11px; line-height: 18px; opacity: .7; }
+  #rpToc .rp-toc-row[data-depth="0"] .rp-toc-arrow { top: 8px; }
+  #rpToc .rp-toc-arrow:hover { opacity: 1; }
+  #rpToc .rp-toc-arrow[aria-expanded="true"] { transform: rotate(90deg); }
+  #rpToc .rp-toc-item.active { opacity: 1; background: rgba(128,128,128,.14);
+    border-left-color: var(--vscode-focusBorder, #0078d4); }
+  #rpToc.collapsed { top: 4px; left: 1px; width: auto; height: auto; border: none; border-radius: 5px; opacity: .6; }
+  #rpToc.collapsed:hover, #rpToc.collapsed:focus-within { opacity: 1; }
+  #rpToc.collapsed .rp-toc-toggle { width: 22px; padding: 3px 0; text-align: center; border-radius: 5px; }
+  #rpToc.collapsed .rp-toc-list, #rpToc.collapsed .rp-toc-levels, #rpToc.collapsed .rp-toc-label { display: none; }
+  /* 창이 좁으면 본문을 밀지 않고 위에 겹쳐 띄운다. */
+  @media screen and (min-width: 700px) { body.rp-toc-open { padding-left: 266px !important; } }
+
+  @media print { #reviewPanel, #rpModal, #rpToast, #rpSelBar, #rpToc { display: none !important; } }`;
 
   function init() {
     var styleEl = document.createElement('style');
@@ -481,7 +519,7 @@
         acceptNode(n) {
           if (!n.nodeValue) return NodeFilter.FILTER_REJECT;
           const el = n.parentElement;
-          if (!el || el.closest('#reviewPanel, #rpModal, #rpToast, script, style, noscript')) {
+          if (!el || el.closest('#reviewPanel, #rpModal, #rpToast, #rpToc, script, style, noscript')) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;
@@ -909,7 +947,7 @@
     document.addEventListener('mouseup', (e) => {
       if (e.button !== 0) return;   // 우클릭은 컨텍스트 메뉴 쪽에서 처리한다
       if (selBar.contains(e.target)) return;
-      if (modal.contains(e.target) || panel.contains(e.target)) { hideSelBtn(); return; }
+      if (modal.contains(e.target) || panel.contains(e.target) || toc.contains(e.target)) { hideSelBtn(); return; }
       if (e.target.closest && e.target.closest('mark[data-note-id], mark[data-hl-id]')) { hideSelBtn(); return; }
       // 클릭으로 선택이 풀리는 처리가 끝난 뒤에 판단한다.
       setTimeout(() => {
@@ -978,6 +1016,205 @@
       // 자동 복사가 막힌 환경(웹뷰 CSP 등) — 팝업에 띄워 직접 긁어 복사하도록 한다.
       openModal({ title: '자동 복사 실패', label: '자동 복사가 막혀 있습니다. 아래 내용을 직접 선택해 복사하세요 (Ctrl+A, Ctrl+C):', value: text, showInput: true, okText: '닫기' });
     }
+
+    // ── 목차 ───────────────────────────────────────────────────
+    const TOC_KEY = 'reviewTocOpen:v1';   // 펼침 여부는 모든 문서가 공유한다
+    const toc = document.createElement('nav');
+    toc.id = 'rpToc';
+    toc.hidden = true;
+    toc.setAttribute('aria-label', '목차');
+    toc.innerHTML = '<div class="rp-toc-head">' +
+      '<button type="button" class="rp-toc-toggle">☰<span class="rp-toc-label"> 목차</span></button>' +
+      '<div class="rp-toc-levels" role="group" aria-label="목차 펼침 단계"></div></div>' +
+      '<div class="rp-toc-list"></div>';
+    document.body.appendChild(toc);
+    const tocToggle = toc.querySelector('.rp-toc-toggle');
+    const tocList = toc.querySelector('.rp-toc-list');
+    let tocOpen = false;
+    try { tocOpen = localStorage.getItem(TOC_KEY) === '1'; } catch (err) { /* 저장이 막힌 환경 */ }
+    const tocLevels = toc.querySelector('.rp-toc-levels');
+    const TOC_DEPTH_KEY = 'reviewTocDepth:v1';
+    let tocDepth = 0;   // 몇 단계까지 보일지(0 = 전체)
+    try { tocDepth = parseInt(localStorage.getItem(TOC_DEPTH_KEY), 10) || 0; } catch (err) { /* 저장이 막힌 환경 */ }
+    let tocRows = [];             // { row, item, arrow, key, depth, parent, kids }
+    const tocFolds = new Map();   // 화살표로 직접 여닫은 제목만 기억한다(단계 버튼을 누르면 초기화)
+    let headings = [];
+    let tocSignature = '';
+    let tocActive = -1;
+
+    // 프리뷰는 더블클릭하면 편집기로 전환하므로, 목차를 연달아 눌러도 넘어가지 않게 한다.
+    toc.addEventListener('dblclick', e => e.stopPropagation());
+
+    function headingText(h) {
+      const copy = h.cloneNode(true);
+      copy.querySelectorAll('.katex-mathml').forEach(n => n.remove());   // 수식이 두 번 나오는 것 방지
+      return collapse(copy.textContent);
+    }
+
+    function applyTocOpen() {
+      toc.classList.toggle('collapsed', !tocOpen);
+      document.body.classList.toggle('rp-toc-open', tocOpen && !toc.hidden);
+      tocToggle.title = tocOpen ? '목차 접기' : '목차 펼치기';
+      tocToggle.setAttribute('aria-label', tocToggle.title);
+      tocToggle.setAttribute('aria-expanded', String(tocOpen));
+    }
+
+    const withinDepth = r => tocDepth === 0 || r.depth < tocDepth;
+    const defaultOpen = r => r.kids.some(withinDepth);
+    const isOpen = r => tocFolds.has(r.key) ? tocFolds.get(r.key) : defaultOpen(r);
+
+    // 단계 버튼과 화살표 상태를 합쳐 각 제목을 보이거나 숨긴다. 화살표로 연 것이 단계보다 우선한다.
+    function applyTocDepth() {
+      tocRows.forEach(r => {   // 부모가 항상 앞에 있으므로 순서대로 정하면 된다
+        const p = r.parent;
+        const shown = p && tocFolds.has(p.key) ? tocFolds.get(p.key) : withinDepth(r);
+        r.row.hidden = !shown || !!(p && p.row.hidden);
+        if (r.arrow) {
+          const open = isOpen(r);
+          r.arrow.setAttribute('aria-expanded', String(open));
+          r.arrow.title = open ? '하위 제목 접기' : '하위 제목 펼치기';
+          r.arrow.setAttribute('aria-label', r.item.textContent + ' ' + r.arrow.title);
+        }
+      });
+      // 고른 단계의 버튼이 이 문서에 없으면 모두 보이는 상태이므로 '전체'로 표시한다.
+      // 화살표로 따로 여닫은 제목이 있으면 어느 단계에도 해당하지 않아 표시를 끈다.
+      const btns = Array.from(tocLevels.children);
+      const current = btns.some(b => +b.dataset.level === tocDepth) ? tocDepth : 0;
+      const custom = tocRows.some(r => r.arrow && tocFolds.has(r.key));
+      btns.forEach(b => {
+        b.setAttribute('aria-pressed', String(!custom && +b.dataset.level === current));
+      });
+    }
+
+    function toggleTocRow(r) {
+      const open = !isOpen(r);
+      if (open === defaultOpen(r)) tocFolds.delete(r.key); else tocFolds.set(r.key, open);
+      applyTocDepth();
+      updateTocActive();
+    }
+
+    // 문서에 실제로 있는 단계에 맞춰 버튼을 만든다(1·2·3단계, 전체).
+    function buildTocLevels(depthCount) {
+      const levels = [1, 2, 3].filter(n => n < depthCount);   // 마지막 단계는 전체와 같아 뺀다
+      tocLevels.replaceChildren(...(levels.length ? levels.concat(0) : []).map(n => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.level = n;
+        b.textContent = n ? n + '단계' : '전체';
+        b.title = n ? n + '단계 제목까지만 보기' : '모든 제목 보기';
+        b.onclick = () => {
+          tocDepth = n;
+          tocFolds.clear();
+          try { localStorage.setItem(TOC_DEPTH_KEY, String(n)); } catch (err) { /* 저장 실패 무시 */ }
+          applyTocDepth();
+          updateTocActive();
+        };
+        return b;
+      }));
+    }
+
+    function refreshToc() {
+      const items = [];
+      document.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(el => {
+        const text = headingText(el);
+        if (text) items.push({ el, text, level: +el.tagName[1] });
+      });
+      headings = items.map(x => x.el);
+      // 목차를 그리는 것도 DOM 변경이라, 내용이 같으면 다시 그리지 않아야 감시가 맴돌지 않는다.
+      const signature = JSON.stringify(items.map(x => [x.level, x.text]));
+      if (signature !== tocSignature) {
+        tocSignature = signature;
+        // h1 다음에 h3 이 바로 오는 문서도 있으므로, 쓰인 단계끼리만 순서를 매긴다.
+        const used = [...new Set(items.map(x => x.level))].sort();
+        const seen = {}, path = [];
+        tocRows = items.map((x, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rp-toc-item';
+          b.textContent = x.text;
+          const depth = used.indexOf(x.level);
+          b.dataset.depth = depth;
+          b.style.paddingLeft = 20 + depth * 14 + 'px';
+          b.onclick = () => {
+            if (headings[i]) headings[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+          };
+          const row = document.createElement('div');
+          row.className = 'rp-toc-row';
+          row.dataset.depth = depth;
+          row.appendChild(b);
+          // 문서를 고쳐 목차를 다시 그려도 접힘이 유지되도록 제목 문구로 기억한다(같은 문구는 순번으로 구분).
+          const name = x.level + ' ' + x.text;
+          seen[name] = (seen[name] || 0) + 1;
+          while (path.length && path[path.length - 1].depth >= depth) path.pop();
+          const r = { row, item: b, arrow: null, key: name + ' ' + seen[name], depth,
+            parent: path[path.length - 1] || null, kids: [] };
+          if (r.parent) r.parent.kids.push(r);
+          path.push(r);
+          return r;
+        });
+        tocRows.filter(r => r.kids.length).forEach(r => {
+          r.arrow = document.createElement('button');
+          r.arrow.type = 'button';
+          r.arrow.className = 'rp-toc-arrow';
+          r.arrow.textContent = '▸';
+          r.arrow.style.left = 4 + r.depth * 14 + 'px';
+          r.arrow.onclick = () => toggleTocRow(r);
+          r.row.prepend(r.arrow);
+        });
+        tocList.replaceChildren(...tocRows.map(r => r.row));
+        tocActive = -1;
+        buildTocLevels(used.length);
+        applyTocDepth();
+        toc.hidden = !items.length;
+        applyTocOpen();
+      }
+      updateTocActive();
+    }
+
+    // 지금 읽는 위치의 제목을 강조한다.
+    function updateTocActive() {
+      if (!tocOpen || toc.hidden) return;
+      let at = -1;
+      headings.forEach((h, i) => { if (h.getBoundingClientRect().top <= 60) at = i; });
+      const rows = tocRows.map(r => r.item);
+      while (at >= 0 && tocRows[at] && tocRows[at].row.hidden) at--;   // 숨은 제목이면 그 상위 제목을 강조한다
+      if (at === tocActive) return;
+      if (rows[tocActive]) rows[tocActive].classList.remove('active');
+      tocActive = at;
+      const row = rows[at];
+      if (!row) return;
+      row.classList.add('active');
+      // scrollIntoView 는 진행 중인 본문 스크롤을 끊을 수 있어 목차 상자만 직접 움직인다.
+      const box = tocList.getBoundingClientRect(), r = row.getBoundingClientRect();
+      if (r.top < box.top) tocList.scrollTop -= box.top - r.top;
+      else if (r.bottom > box.bottom) tocList.scrollTop += r.bottom - box.bottom;
+    }
+
+    tocToggle.onclick = () => {
+      // 본문 폭이 바뀌면 줄바꿈이 달라지므로, 화면 맨 위에 있던 블록을 제자리에 붙잡아 둔다.
+      const anchor = window.scrollY > 0 && Array.from(document.querySelectorAll('[data-line]'))
+        .find(el => el.getBoundingClientRect().bottom > 0);
+      const before = anchor && anchor.getBoundingClientRect().top;
+      tocOpen = !tocOpen;
+      applyTocOpen();
+      if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+      try { localStorage.setItem(TOC_KEY, tocOpen ? '1' : '0'); } catch (err) { /* 저장 실패 무시 */ }
+      updateTocActive();
+    };
+
+    let tocFrame = 0;
+    window.addEventListener('scroll', () => {
+      if (!tocFrame) tocFrame = requestAnimationFrame(() => { tocFrame = 0; updateTocActive(); });
+    }, { passive: true });
+
+    // 본문이 늦게 채워지거나 편집으로 바뀌면 목차도 따라 갱신한다.
+    let tocTimer = null;
+    new MutationObserver(() => {
+      clearTimeout(tocTimer);
+      tocTimer = setTimeout(refreshToc, 150);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    applyTocOpen();
+    refreshToc();
 
     render();
     restore();
