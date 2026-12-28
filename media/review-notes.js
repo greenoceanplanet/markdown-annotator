@@ -1063,10 +1063,10 @@
     const TOC_FLOAT_KEY = 'reviewTocFloating:v1';
     const TOC_WIDTH_KEY = 'reviewTocWidth:v1';
     const TOC_MIN = 160, TOC_DEFAULT = 240;
-    let tocFloating = false;
+    let tocFloating = true;   // 기본은 플로팅. 프레임을 직접 고른 경우에만 '0' 이 저장돼 있다
     let tocWidth = TOC_DEFAULT;
     try {
-      tocFloating = localStorage.getItem(TOC_FLOAT_KEY) === '1';
+      tocFloating = localStorage.getItem(TOC_FLOAT_KEY) !== '0';
       tocWidth = parseInt(localStorage.getItem(TOC_WIDTH_KEY), 10) || TOC_DEFAULT;
     } catch (err) { /* 저장이 막힌 환경 */ }
     const TOC_DEPTH_KEY = 'reviewTocDepth:v1';
@@ -1246,8 +1246,11 @@
       };
     }
 
+    function clampTocWidth(px) {
+      return Math.round(Math.max(TOC_MIN, Math.min(px, window.innerWidth * .8)));
+    }
     function setTocWidth(px) {
-      tocWidth = Math.round(Math.max(TOC_MIN, Math.min(px, window.innerWidth * .8)));
+      tocWidth = clampTocWidth(px);
       document.body.style.setProperty('--rp-toc-w', tocWidth + 'px');
       tocResize.setAttribute('aria-valuenow', tocWidth);
     }
@@ -1270,19 +1273,20 @@
     tocResize.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       const startX = e.clientX, startWidth = toc.offsetWidth;
-      const restorePosition = holdReadingPosition();
-      let moved = false;
+      let width = null;
       const move = (ev) => {
-        if (!moved && ev.clientX === startX) return;
-        moved = true;
-        setTocWidth(startWidth + ev.clientX - startX);
-        restorePosition();
+        if (width === null && ev.clientX === startX) return;
+        // 끄는 동안에는 목차 폭만 바꾼다. 본문까지 바꾸면 움직일 때마다 전체 줄바꿈을 다시 계산한다.
+        width = clampTocWidth(startWidth + ev.clientX - startX);
+        toc.style.width = width + 'px';
       };
       const end = () => {
         tocResize.removeEventListener('pointermove', move);
         tocResize.removeEventListener('lostpointercapture', end);
         tocResize.classList.remove('dragging');
-        if (moved) saveTocWidth();
+        if (width === null) return;
+        resizeToc(width);        // 본문은 놓을 때 한 번만 다시 배치한다
+        toc.style.width = '';
       };
       tocResize.setPointerCapture(e.pointerId);
       tocResize.classList.add('dragging');

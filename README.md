@@ -31,7 +31,7 @@ Press `☰` at the top left of the preview to open or close a table of contents 
 - `L1`, `L2` and `L3` show headings down to that level, and `All` shows every heading. Only the buttons that are useful for the current document appear.
 - The arrow next to a heading folds or unfolds just that section.
 - Drag the right edge to change the width. Double-click the edge to reset it.
-- The button at the top right switches between docking the contents beside the text and floating them over it.
+- The button at the top right switches between floating the contents over the text (the default) and docking them beside it.
 
 ### Table alignment
 
