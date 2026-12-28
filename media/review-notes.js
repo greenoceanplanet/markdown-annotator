@@ -18,6 +18,10 @@
   if (window.__reviewNotesLoaded) return;
   window.__reviewNotesLoaded = true;
 
+  // 영어가 기본이고, VS Code 표시 언어(없으면 브라우저 언어)가 한국어일 때만 한국어로 보여 준다.
+  var KO = /^ko\b/i.test(navigator.language || '');
+  function t(ko, en) { return KO ? ko : en; }
+
   var CSS = `  /* 하이라이트 색은 변수로 두고, 다크 테마에서는 반투명 색으로 바꿔 흰 글자가 묻히지 않게 한다. */
   body {
     --rp-note-bg: #e8e3d3; --rp-note-bg-hover: #dcd5bd; --rp-note-line: #b8ae93;
@@ -110,7 +114,7 @@
     align-items: center; justify-content: center; background: rgba(0,0,0,.35);
     font: 14px/1.6 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
   #rpModal[hidden] { display: none; }
-  #rpModal .rp-dlg { background: #fff; border-radius: 10px; width: min(520px, 92vw);
+  #rpModal .rp-dlg { background: #fff; color: #1f2430; color-scheme: light; border-radius: 10px; width: min(520px, 92vw);
     box-shadow: 0 10px 40px rgba(0,0,0,.3); overflow: hidden; }
   #rpModal.rp-positioned .rp-dlg { position: fixed; margin: 0; }
   #rpModal .rp-titlebar { padding: 8px 16px; cursor: move; user-select: none;
@@ -120,16 +124,16 @@
     color: #444c56; max-height: 120px; overflow: auto; white-space: pre-wrap; font-size: 13px; }
   #rpModal .rp-label { padding: 12px 16px 0; font-weight: bold; }
   #rpModal .rp-input { margin: 8px 16px 0; width: calc(100% - 32px); box-sizing: border-box;
-    min-height: 76px; padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 6px;
+    min-height: 76px; padding: 8px 10px; background: #fff; color: #1f2430; border: 1px solid #d0d7de; border-radius: 6px;
     font: inherit; resize: vertical; }
   #rpModal .rp-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px 16px; }
   #rpModal .rp-btns button { padding: 7px 14px; border-radius: 6px; cursor: pointer;
-    border: 1px solid #d0d7de; background: #fff; font: inherit; }
+    border: 1px solid #d0d7de; background: #fff; color: #1f2430; font: inherit; }
   #rpModal .rp-btns button.rp-ok { background: #374151; color: #fff; border-color: #374151; font-weight: bold; }
   #rpModal .rp-btns button.rp-danger { color: #b00; }
   #rpModal .rp-btns button.rp-copy-input { background: #eaf7ee; color: #1a7f37; border-color: #b7dfc2; }
   #rpModal .rp-btns button.rp-copy-input:hover { background: #dcf0e2; }
-  #rpModal .rp-hint { padding: 0 16px; color: #888; font-size: 12px; }
+  #rpModal .rp-hint { padding: 0 16px; color: #6b7280; font-size: 12px; }
 
   /* 토스트(alert 대체) */
   #rpToast { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -150,8 +154,10 @@
   #rpSelBar button.rp-hl-btn { background: #fff59d; color: #5b5220; }
   #rpSelBar button.rp-hl-btn:hover { background: #ffee80; opacity: 1; }
 
-  /* 목차 — 접으면 왼쪽 여백에 버튼만 남고, 펼치면 본문을 오른쪽으로 밀어 겹치지 않게 한다. */
-  #rpToc { position: fixed; top: 0; left: 0; z-index: 9998; width: 240px; height: 100vh;
+  /* 목차 — 접으면 왼쪽 여백에 버튼만 남는다. 펼치면 프레임(본문을 오른쪽으로 밀어냄)이나
+     플로팅(본문 위에 덮는 창) 중 고른 방식으로 보인다. 폭은 --rp-toc-w 로 조절한다. */
+  body { --rp-toc-width: min(var(--rp-toc-w, 240px), 80vw); }
+  #rpToc { position: fixed; top: 0; left: 0; z-index: 9998; width: var(--rp-toc-width); height: 100vh;
     box-sizing: border-box; display: flex; flex-direction: column;
     background: var(--vscode-editor-background, #fff); color: var(--vscode-editor-foreground, #1f2430);
     border-right: 1px solid rgba(128,128,128,.35); user-select: none;
@@ -161,7 +167,19 @@
   #rpToc button:hover { background: rgba(128,128,128,.18); }
   #rpToc button:focus-visible { outline: 1px solid var(--vscode-focusBorder, #0078d4); outline-offset: -1px; }
   #rpToc .rp-toc-head { flex: none; display: flex; align-items: center; }
-  #rpToc .rp-toc-levels { display: flex; gap: 2px; padding-right: 6px; }
+  #rpToc .rp-toc-levels { flex: none; display: flex; gap: 2px; padding: 0 6px 6px; }
+  #rpToc .rp-toc-levels:empty { display: none; }
+  #rpToc .rp-toc-mode { flex: none; width: 24px; height: 24px; margin-right: 6px; padding: 4px; border-radius: 4px; opacity: .7; }
+  #rpToc .rp-toc-mode:hover { opacity: 1; }
+  #rpToc .rp-toc-mode svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+  #rpToc .rp-toc-resize { position: absolute; z-index: 2; top: 0; bottom: 0; right: -5px; width: 8px;
+    cursor: col-resize; touch-action: none; }
+  #rpToc .rp-toc-resize::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; }
+  #rpToc .rp-toc-resize:hover::after, #rpToc .rp-toc-resize:focus-visible::after,
+  #rpToc .rp-toc-resize.dragging::after { background: var(--vscode-focusBorder, #0078d4); }
+  #rpToc .rp-toc-resize:focus { outline: none; }
+  #rpToc.floating:not(.collapsed) { top: 8px; left: 8px; height: auto; max-height: calc(100vh - 16px);
+    border: 1px solid rgba(128,128,128,.35); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
   #rpToc .rp-toc-levels button { padding: 2px 6px; border-radius: 4px; font-size: 11px; opacity: .7; white-space: nowrap; }
   #rpToc .rp-toc-levels button[aria-pressed="true"] { opacity: 1; font-weight: 600; background: rgba(128,128,128,.25); }
   #rpToc .rp-toc-toggle { flex: 1; white-space: nowrap; padding: 8px 10px; text-align: left; font-weight: 600; }
@@ -175,7 +193,8 @@
   #rpToc .rp-toc-row { position: relative; }
   #rpToc .rp-toc-row[hidden] { display: none; }
   #rpToc .rp-toc-arrow { position: absolute; z-index: 1; top: 4px; width: 16px; height: 18px; padding: 0;
-    border-radius: 3px; font-size: 11px; line-height: 18px; opacity: .7; }
+    border-radius: 3px; opacity: .8; }
+  #rpToc .rp-toc-arrow svg { display: block; width: 12px; height: 12px; margin: 0 auto; fill: currentColor; }
   #rpToc .rp-toc-row[data-depth="0"] .rp-toc-arrow { top: 8px; }
   #rpToc .rp-toc-arrow:hover { opacity: 1; }
   #rpToc .rp-toc-arrow[aria-expanded="true"] { transform: rotate(90deg); }
@@ -184,9 +203,10 @@
   #rpToc.collapsed { top: 4px; left: 1px; width: auto; height: auto; border: none; border-radius: 5px; opacity: .6; }
   #rpToc.collapsed:hover, #rpToc.collapsed:focus-within { opacity: 1; }
   #rpToc.collapsed .rp-toc-toggle { width: 22px; padding: 3px 0; text-align: center; border-radius: 5px; }
-  #rpToc.collapsed .rp-toc-list, #rpToc.collapsed .rp-toc-levels, #rpToc.collapsed .rp-toc-label { display: none; }
+  #rpToc.collapsed .rp-toc-list, #rpToc.collapsed .rp-toc-levels, #rpToc.collapsed .rp-toc-label,
+  #rpToc.collapsed .rp-toc-mode, #rpToc.collapsed .rp-toc-resize { display: none; }
   /* 창이 좁으면 본문을 밀지 않고 위에 겹쳐 띄운다. */
-  @media screen and (min-width: 700px) { body.rp-toc-open { padding-left: 266px !important; } }
+  @media screen and (min-width: 700px) { body.rp-toc-open { padding-left: calc(var(--rp-toc-width) + 26px) !important; } }
 
   @media print { #reviewPanel, #rpModal, #rpToast, #rpSelBar, #rpToc { display: none !important; } }`;
 
@@ -210,16 +230,16 @@
     modal.hidden = true;
     modal.innerHTML =
       '<div class="rp-dlg" role="dialog" aria-modal="true">' +
-      '<div class="rp-titlebar" title="드래그해서 이동"><span class="rp-title-text"></span></div>' +
+      '<div class="rp-titlebar" title="' + t('드래그해서 이동', 'Drag to move') + '"><span class="rp-title-text"></span></div>' +
       '<div class="rp-quote"></div>' +
       '<div class="rp-label"></div>' +
       '<textarea class="rp-input"></textarea>' +
-      '<div class="rp-hint">Ctrl+Enter 확인 · <span class="rp-hint-copy">Shift+Alt+C 복사 · </span>Esc 취소</div>' +
+      '<div class="rp-hint">Ctrl+Enter ' + t('확인', 'OK') + ' · <span class="rp-hint-copy">Shift+Alt+C ' + t('복사', 'Copy') + ' · </span>Esc ' + t('취소', 'Cancel') + '</div>' +
       '<div class="rp-btns">' +
-      '<button class="rp-remove rp-danger">삭제</button>' +
-      '<button class="rp-copy-input">📋 복사</button>' +
-      '<button class="rp-cancel">취소</button>' +
-      '<button class="rp-ok">확인</button>' +
+      '<button class="rp-remove rp-danger">' + t('삭제', 'Delete') + '</button>' +
+      '<button class="rp-copy-input">📋 ' + t('복사', 'Copy') + '</button>' +
+      '<button class="rp-cancel">' + t('취소', 'Cancel') + '</button>' +
+      '<button class="rp-ok">' + t('확인', 'OK') + '</button>' +
       '</div>' +
       '</div>';
     document.body.appendChild(modal);
@@ -291,7 +311,7 @@
       const showCopy = withInput && opts.quote;
       mCopy.style.display = showCopy ? '' : 'none';
       mHintCopy.style.display = showCopy ? '' : 'none';
-      mOk.textContent = opts.okText || '확인';
+      mOk.textContent = opts.okText || t('확인', 'OK');
       modal.hidden = false;
       if (withInput) { mInput.focus(); mInput.select(); } else { mOk.focus(); }
       return new Promise(res => { resolveModal = res; });
@@ -303,13 +323,13 @@
     // LLM에 바로 붙여넣을 수 있도록 '코멘트 복사'와 같은 템플릿으로 복사한다(팝업은 닫지 않는다).
     mCopy.onclick = () => {
       const instruction = mInput.value.trim();
-      if (!instruction) { showToast('코멘트를 먼저 입력하세요.'); return; }
+      if (!instruction) { showToast(t('코멘트를 먼저 입력하세요.', 'Write a comment first.')); return; }
       const src = sourceUri();
-      const header = src ? '파일: ' + displayPath(src) + '\n\n' : '';
-      const body = '[검토대상]\n' +
-        (modalLine ? '- 위치: L' + modalLine + '\n' : '') +
-        '- 본문: "' + mQuote.textContent + '"\n- 코멘트: ' + instruction + '\n\n';
-      copyText(header + body, '복사했습니다.');
+      const header = src ? t('파일: ', 'File: ') + displayPath(src) + '\n\n' : '';
+      const body = t('[검토대상]', '[Review item]') + '\n' +
+        (modalLine ? t('- 위치: L', '- Location: L') + modalLine + '\n' : '') +
+        t('- 본문: "', '- Text: "') + mQuote.textContent + t('"\n- 코멘트: ', '"\n- Comment: ') + instruction + '\n\n';
+      copyText(header + body, t('복사했습니다.', 'Copied.'));
     };
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeModal(null); });
     // 포커스가 입력창 밖(패널, 본문 등)에 있어도 팝업이 열려 있으면 단축키가 먹도록 document 에 건다.
@@ -339,16 +359,16 @@
     const panel = document.createElement('div');
     panel.id = 'reviewPanel';
     panel.innerHTML =
-      '<div class="rp-head"><span>📝 <em class="rp-label">코멘트 </em><b class="rp-count">0</b><i>건</i></span>' +
-      '<button class="rp-gear" title="표 정렬 설정">⚙</button>' +
+      '<div class="rp-head"><span>📝 <em class="rp-label">' + t('코멘트 ', 'Comments ') + '</em><b class="rp-count">0</b><i>' + t('건', '') + '</i></span>' +
+      '<button class="rp-gear" title="' + t('표 정렬 설정', 'Table alignment') + '">⚙</button>' +
       '<button class="rp-toggle">▲</button></div>' +
       '<div class="rp-table-opts" hidden>' +
-      '<label><input type="checkbox" class="rp-opt-table-center"> 표 가운데 배치</label>' +
-      '<label><input type="checkbox" class="rp-opt-cell-center"> 표 내용 가운데 정렬</label>' +
+      '<label><input type="checkbox" class="rp-opt-table-center"> ' + t('표 가운데 배치', 'Center tables') + '</label>' +
+      '<label><input type="checkbox" class="rp-opt-cell-center"> ' + t('표 내용 가운데 정렬', 'Center text in cells') + '</label>' +
       '</div>' +
       '<div class="rp-body"></div>' +
-      '<div class="rp-foot"><button class="rp-clear">비우기</button>' +
-      '<button class="rp-copy">코멘트 복사</button></div>';
+      '<div class="rp-foot"><button class="rp-clear">' + t('비우기', 'Clear') + '</button>' +
+      '<button class="rp-copy">' + t('코멘트 복사', 'Copy comments') + '</button></div>';
     document.body.appendChild(panel);
 
     const listEl = panel.querySelector('.rp-body');
@@ -408,7 +428,7 @@
       panel.classList.toggle('has-notes', notes.length > 0);
       listEl.innerHTML = '';
       if (!notes.length) {
-        listEl.innerHTML = '<div class="rp-empty">본문에서 텍스트를 드래그한 뒤 옆에 뜨는 버튼을 누르세요.</div>';
+        listEl.innerHTML = '<div class="rp-empty">' + t('본문에서 텍스트를 드래그한 뒤 옆에 뜨는 버튼을 누르세요.', 'Select text in the document, then press the button that appears next to it.') + '</div>';
         return;
       }
       notes.forEach((n, i) => {
@@ -421,7 +441,7 @@
         const ln = (n.mark && lineOf(n.mark)) || n.line;
         orig.textContent = (i + 1) + '. ' + (n.mark ? '' : '⚠ ') +
           (ln ? 'L' + ln + ' ' : '') + '"' + n.display + '"';
-        if (!n.mark) orig.title = '본문이 바뀌어 이 문구를 찾지 못했습니다.';
+        if (!n.mark) orig.title = t('본문이 바뀌어 이 문구를 찾지 못했습니다.', 'The document changed and this text could not be found.');
         const ins = document.createElement('div');
         ins.className = 'rp-ins';
         ins.textContent = n.instruction;
@@ -429,11 +449,11 @@
         const del = document.createElement('button');
         del.className = 'rp-del';
         del.textContent = '✕';
-        del.title = '이 코멘트 삭제';
+        del.title = t('이 코멘트 삭제', 'Delete this comment');
         del.onclick = (e) => { e.stopPropagation(); removeNote(n.id); };
         row.append(info, del);
         row.onclick = () => {
-          if (!n.mark) { showToast('본문에서 이 코멘트의 위치를 찾지 못했습니다.'); return; }
+          if (!n.mark) { showToast(t('본문에서 이 코멘트의 위치를 찾지 못했습니다.', 'Could not find this comment in the document.')); return; }
           n.mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
           n.mark.classList.remove('rp-flash');
           void n.mark.offsetWidth; // 재실행을 위해 리플로우 강제
@@ -637,7 +657,7 @@
 
     // 형광펜 title(hover 툴팁)을 메모 유무에 맞춰 갱신한다.
     function setHighlightTitle(mark, memo) {
-      mark.title = memo ? '메모: ' + memo + ' (클릭: 메모 수정)' : '클릭: 메모 추가';
+      mark.title = memo ? t('메모: ', 'Memo: ') + memo + t(' (클릭: 메모 수정)', ' (click to edit)') : t('클릭: 메모 추가', 'Click to add a memo');
     }
 
     function wrapHighlight(range, id, memo) {
@@ -707,7 +727,7 @@
         const r = rangeForOccurrence(rec.original, note.occ);
         if (r) {
           try {
-            note.mark = wrap(r, note.id, rec.instruction + ' (클릭: 수정/삭제)');
+            note.mark = wrap(r, note.id, rec.instruction + t(' (클릭: 수정/삭제)', ' (click to edit or delete)'));
             // 본문이 편집됐을 수 있으니 지금 위치에서 줄 번호를 다시 읽는다.
             note.line = lineOf(note.mark) || note.line;
           } catch (err) {
@@ -719,7 +739,8 @@
         notes.push(note);
       });
       render();
-      if (lost) showToast('코멘트 ' + lost + '건은 본문에서 위치를 찾지 못했습니다(내용은 남아 있음).');
+      if (lost) showToast(t('코멘트 ' + lost + '건은 본문에서 위치를 찾지 못했습니다(내용은 남아 있음).',
+        'Comments not found in the document: ' + lost + '. They are still in the list.'));
     }
 
     function restoreHighlights(attempt) {
@@ -772,14 +793,15 @@
     }
 
     panel.querySelector('.rp-clear').onclick = async () => {
-      if (!notes.length) return showToast('남긴 코멘트가 없습니다.');
+      if (!notes.length) return showToast(t('남긴 코멘트가 없습니다.', 'There are no comments yet.'));
       const ok = await openModal({
-        title: '확인', label: '남긴 코멘트 ' + notes.length + '건을 모두 삭제할까요?',
-        showInput: false, okText: '모두 삭제',
+        title: t('확인', 'Confirm'),
+        label: t('남긴 코멘트 ' + notes.length + '건을 모두 삭제할까요?', 'Delete all comments (' + notes.length + ')?'),
+        showInput: false, okText: t('모두 삭제', 'Delete all'),
       });
       if (!ok) return;
       notes.slice().forEach(n => removeNote(n.id));
-      showToast('모두 삭제했습니다.');
+      showToast(t('모두 삭제했습니다.', 'All comments deleted.'));
     };
 
     // ── 텍스트 선택 → 코멘트 입력 ────────────────────────────
@@ -814,16 +836,16 @@
 
       // mark 를 넣기 전이라 range 시작 위치로 줄번호를 미리 구해 둔다(팝업 복사 버튼용).
       const line = lineOf(range.startContainer);
-      const note = await openModal({ title: '코멘트 입력', quote: text, label: '이 부분에 대한 코멘트:', line });
+      const note = await openModal({ title: t('코멘트 입력', 'Add comment'), quote: text, label: t('이 부분에 대한 코멘트:', 'Comment on this text:'), line });
       if (!note) return;
 
       // mark 를 넣기 전에 '몇 번째 등장'인지 세어 둔다(넣고 나면 순번이 흔들린다).
       const occ = occurrenceOf(range, raw);
       let mark;
       try {
-        mark = wrap(range, String(++seq), note + ' (클릭: 수정/삭제)');
+        mark = wrap(range, String(++seq), note + t(' (클릭: 수정/삭제)', ' (click to edit or delete)'));
       } catch (err) {
-        showToast('이 범위에는 표시를 넣을 수 없습니다. 한 문단 안에서 선택해 주세요.');
+        showToast(t('이 범위에는 표시를 넣을 수 없습니다. 한 문단 안에서 선택해 주세요.', 'Cannot add a comment to this selection. Select text within one paragraph.'));
         return;
       }
       notes.push({
@@ -844,7 +866,7 @@
       try {
         mark = wrapHighlight(range, String(++hlSeq));
       } catch (err) {
-        showToast('이 범위에는 형광펜을 칠할 수 없습니다. 한 문단 안에서 선택해 주세요.');
+        showToast(t('이 범위에는 형광펜을 칠할 수 없습니다. 한 문단 안에서 선택해 주세요.', 'Cannot highlight this selection. Select text within one paragraph.'));
         return;
       }
       highlights.push({ id: mark.dataset.hlId, original: raw, occ, memo: '', mark });
@@ -871,7 +893,7 @@
       if (!h) return;
       clearSelection();
       const next = await openModal({
-        title: '형광펜 메모', quote: collapse(h.original), label: '형광펜 메모:', value: h.memo || '', showRemove: true,
+        title: t('형광펜 메모', 'Highlight memo'), quote: collapse(h.original), label: t('형광펜 메모:', 'Memo for this highlight:'), value: h.memo || '', showRemove: true,
         line: lineOf(mark),
       });
       if (next === null) return;
@@ -887,13 +909,13 @@
       if (!n) return;
       clearSelection();
       const next = await openModal({
-        title: '코멘트 수정', quote: n.display, label: '코멘트:', value: n.instruction, showRemove: true,
+        title: t('코멘트 수정', 'Edit comment'), quote: n.display, label: t('코멘트:', 'Comment:'), value: n.instruction, showRemove: true,
         line: (n.mark && lineOf(n.mark)) || n.line,
       });
       if (next === null) return;
       if (next === '__remove__' || next === '') { removeNote(n.id); return; }
       n.instruction = next;
-      mark.title = n.instruction + ' (클릭: 수정/삭제)';
+      mark.title = n.instruction + t(' (클릭: 수정/삭제)', ' (click to edit or delete)');
       render();
       save();
     }
@@ -904,8 +926,8 @@
     selBar.id = 'rpSelBar';
     selBar.hidden = true;
     selBar.innerHTML =
-      '<button type="button" class="rp-note-btn" title="선택한 부분에 코멘트 추가">\uD83D\uDCAC</button>' +
-      '<button type="button" class="rp-hl-btn" title="선택한 부분에 형광펜 표시">\uD83D\uDD8D</button>';
+      '<button type="button" class="rp-note-btn" title="' + t('선택한 부분에 코멘트 추가', 'Comment on the selection') + '">\uD83D\uDCAC</button>' +
+      '<button type="button" class="rp-hl-btn" title="' + t('선택한 부분에 형광펜 표시', 'Highlight the selection') + '">\uD83D\uDD8D</button>';
     document.body.appendChild(selBar);
 
     const selBtn = selBar.querySelector('.rp-note-btn');
@@ -987,19 +1009,20 @@
     }
 
     panel.querySelector('.rp-copy').onclick = () => {
-      if (!notes.length) return showToast('남긴 코멘트가 없습니다.');
+      if (!notes.length) return showToast(t('남긴 코멘트가 없습니다.', 'There are no comments yet.'));
       // 파일 경로를 머리말로 붙여 둔다. 에이전트가 어느 문서인지 바로 안다.
       // 프리뷰 밖이면 docKey() 가 /index.html 같은 값을 주므로 그때는 생략한다.
       const src = sourceUri();
-      let result = src ? '파일: ' + displayPath(src) + '\n\n' : '';
+      let result = src ? t('파일: ', 'File: ') + displayPath(src) + '\n\n' : '';
       notes.forEach((n, idx) => {
         // 복사 직전에 다시 읽는다(그 사이 본문이 바뀌었을 수 있다).
         const line = (n.mark && lineOf(n.mark)) || n.line;
-        result += '[검토대상 ' + (idx + 1) + ']\n' +
-          (line ? '- 위치: L' + line + '\n' : '') +
-          '- 본문: "' + n.display + '"\n- 코멘트: ' + n.instruction + '\n\n';
+        result += t('[검토대상 ', '[Review item ') + (idx + 1) + ']\n' +
+          (line ? t('- 위치: L', '- Location: L') + line + '\n' : '') +
+          t('- 본문: "', '- Text: "') + n.display + t('"\n- 코멘트: ', '"\n- Comment: ') + n.instruction + '\n\n';
       });
-      copyText(result, '코멘트 ' + notes.length + '건을 클립보드에 복사했습니다.');
+      copyText(result, t('코멘트 ' + notes.length + '건을 클립보드에 복사했습니다.',
+        'Copied to the clipboard. Comments: ' + notes.length));
     };
 
     function fallbackCopy(text, done) {
@@ -1014,7 +1037,7 @@
       if (ok) { done(); return; }
       console.log(text);
       // 자동 복사가 막힌 환경(웹뷰 CSP 등) — 팝업에 띄워 직접 긁어 복사하도록 한다.
-      openModal({ title: '자동 복사 실패', label: '자동 복사가 막혀 있습니다. 아래 내용을 직접 선택해 복사하세요 (Ctrl+A, Ctrl+C):', value: text, showInput: true, okText: '닫기' });
+      openModal({ title: t('자동 복사 실패', 'Could not copy automatically'), label: t('자동 복사가 막혀 있습니다. 아래 내용을 직접 선택해 복사하세요 (Ctrl+A, Ctrl+C):', 'Automatic copying is blocked. Select the text below and copy it yourself (Ctrl+A, Ctrl+C):'), value: text, showInput: true, okText: t('닫기', 'Close') });
     }
 
     // ── 목차 ───────────────────────────────────────────────────
@@ -1022,17 +1045,30 @@
     const toc = document.createElement('nav');
     toc.id = 'rpToc';
     toc.hidden = true;
-    toc.setAttribute('aria-label', '목차');
+    toc.setAttribute('aria-label', t('목차', 'Table of contents'));
     toc.innerHTML = '<div class="rp-toc-head">' +
-      '<button type="button" class="rp-toc-toggle">☰<span class="rp-toc-label"> 목차</span></button>' +
-      '<div class="rp-toc-levels" role="group" aria-label="목차 펼침 단계"></div></div>' +
-      '<div class="rp-toc-list"></div>';
+      '<button type="button" class="rp-toc-toggle">☰<span class="rp-toc-label">' + t(' 목차', ' Contents') + '</span></button>' +
+      '<button type="button" class="rp-toc-mode"></button></div>' +
+      '<div class="rp-toc-levels" role="group" aria-label="' + t('목차 펼침 단계', 'Heading levels to show') + '"></div>' +
+      '<div class="rp-toc-list"></div>' +
+      '<div class="rp-toc-resize" role="separator" aria-orientation="vertical" tabindex="0"></div>';
     document.body.appendChild(toc);
     const tocToggle = toc.querySelector('.rp-toc-toggle');
     const tocList = toc.querySelector('.rp-toc-list');
     let tocOpen = false;
     try { tocOpen = localStorage.getItem(TOC_KEY) === '1'; } catch (err) { /* 저장이 막힌 환경 */ }
     const tocLevels = toc.querySelector('.rp-toc-levels');
+    const tocMode = toc.querySelector('.rp-toc-mode');
+    const tocResize = toc.querySelector('.rp-toc-resize');
+    const TOC_FLOAT_KEY = 'reviewTocFloating:v1';
+    const TOC_WIDTH_KEY = 'reviewTocWidth:v1';
+    const TOC_MIN = 160, TOC_DEFAULT = 240;
+    let tocFloating = false;
+    let tocWidth = TOC_DEFAULT;
+    try {
+      tocFloating = localStorage.getItem(TOC_FLOAT_KEY) === '1';
+      tocWidth = parseInt(localStorage.getItem(TOC_WIDTH_KEY), 10) || TOC_DEFAULT;
+    } catch (err) { /* 저장이 막힌 환경 */ }
     const TOC_DEPTH_KEY = 'reviewTocDepth:v1';
     let tocDepth = 0;   // 몇 단계까지 보일지(0 = 전체)
     try { tocDepth = parseInt(localStorage.getItem(TOC_DEPTH_KEY), 10) || 0; } catch (err) { /* 저장이 막힌 환경 */ }
@@ -1053,8 +1089,17 @@
 
     function applyTocOpen() {
       toc.classList.toggle('collapsed', !tocOpen);
-      document.body.classList.toggle('rp-toc-open', tocOpen && !toc.hidden);
-      tocToggle.title = tocOpen ? '목차 접기' : '목차 펼치기';
+      document.body.classList.toggle('rp-toc-open', tocOpen && !toc.hidden && !tocFloating);
+      toc.classList.toggle('floating', tocFloating);
+      // 버튼에는 누르면 바뀔 모양을 그린다.
+      tocMode.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + (tocFloating
+        ? '<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M6 2.5v11"/>'
+        : '<path d="M5.5 5.5v-3h9v8h-4"/><rect x="1.5" y="5.5" width="9" height="8" rx="1"/>') + '</svg>';
+      tocMode.title = tocFloating
+        ? t('프레임으로 보기(본문 옆에 고정)', 'Dock beside the text')
+        : t('플로팅 창으로 보기(본문 위에 덮기)', 'Float over the text');
+      tocMode.setAttribute('aria-label', tocMode.title);
+      tocToggle.title = tocOpen ? t('목차 접기', 'Hide table of contents') : t('목차 펼치기', 'Show table of contents');
       tocToggle.setAttribute('aria-label', tocToggle.title);
       tocToggle.setAttribute('aria-expanded', String(tocOpen));
     }
@@ -1072,7 +1117,7 @@
         if (r.arrow) {
           const open = isOpen(r);
           r.arrow.setAttribute('aria-expanded', String(open));
-          r.arrow.title = open ? '하위 제목 접기' : '하위 제목 펼치기';
+          r.arrow.title = open ? t('하위 제목 접기', 'Collapse subheadings') : t('하위 제목 펼치기', 'Expand subheadings');
           r.arrow.setAttribute('aria-label', r.item.textContent + ' ' + r.arrow.title);
         }
       });
@@ -1100,8 +1145,8 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.level = n;
-        b.textContent = n ? n + '단계' : '전체';
-        b.title = n ? n + '단계 제목까지만 보기' : '모든 제목 보기';
+        b.textContent = n ? t(n + '단계', 'L' + n) : t('전체', 'All');
+        b.title = n ? t(n + '단계 제목까지만 보기', 'Show headings down to level ' + n) : t('모든 제목 보기', 'Show all headings');
         b.onclick = () => {
           tocDepth = n;
           tocFolds.clear();
@@ -1156,7 +1201,7 @@
           r.arrow = document.createElement('button');
           r.arrow.type = 'button';
           r.arrow.className = 'rp-toc-arrow';
-          r.arrow.textContent = '▸';
+          r.arrow.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l7 5-7 5z"/></svg>';   // 글자(▸)는 글꼴에 따라 점처럼 작아진다
           r.arrow.style.left = 4 + r.depth * 14 + 'px';
           r.arrow.onclick = () => toggleTocRow(r);
           r.row.prepend(r.arrow);
@@ -1190,14 +1235,81 @@
       else if (r.bottom > box.bottom) tocList.scrollTop += r.bottom - box.bottom;
     }
 
-    tocToggle.onclick = () => {
-      // 본문 폭이 바뀌면 줄바꿈이 달라지므로, 화면 맨 위에 있던 블록을 제자리에 붙잡아 둔다.
+    // 본문 폭이 바뀌면 줄바꿈이 달라지므로, 화면 맨 위에 있던 블록을 제자리에 붙잡아 둔다.
+    // 폭을 바꾸기 전에 부르고, 바꾼 뒤에 돌려받은 함수를 부른다.
+    function holdReadingPosition() {
       const anchor = window.scrollY > 0 && Array.from(document.querySelectorAll('[data-line]'))
         .find(el => el.getBoundingClientRect().bottom > 0);
       const before = anchor && anchor.getBoundingClientRect().top;
+      return () => {
+        if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+      };
+    }
+
+    function setTocWidth(px) {
+      tocWidth = Math.round(Math.max(TOC_MIN, Math.min(px, window.innerWidth * .8)));
+      document.body.style.setProperty('--rp-toc-w', tocWidth + 'px');
+      tocResize.setAttribute('aria-valuenow', tocWidth);
+    }
+    function saveTocWidth() {
+      try { localStorage.setItem(TOC_WIDTH_KEY, String(tocWidth)); } catch (err) { /* 저장 실패 무시 */ }
+    }
+    function resizeToc(px) {
+      const restorePosition = holdReadingPosition();
+      setTocWidth(px);
+      restorePosition();
+      saveTocWidth();
+    }
+    // 저장된 폭은 그대로 두고, 창이 좁을 때 줄이는 일은 CSS(80vw)에 맡긴다.
+    document.body.style.setProperty('--rp-toc-w', Math.max(TOC_MIN, tocWidth) + 'px');
+    tocResize.title = t('끌어서 폭 조절, 더블클릭하면 기본 폭', 'Drag to resize, double-click to reset');
+    tocResize.setAttribute('aria-label', t('목차 폭 조절', 'Resize table of contents'));
+    tocResize.setAttribute('aria-valuemin', TOC_MIN);
+    tocResize.setAttribute('aria-valuenow', tocWidth);
+
+    tocResize.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const startX = e.clientX, startWidth = toc.offsetWidth;
+      const restorePosition = holdReadingPosition();
+      let moved = false;
+      const move = (ev) => {
+        if (!moved && ev.clientX === startX) return;
+        moved = true;
+        setTocWidth(startWidth + ev.clientX - startX);
+        restorePosition();
+      };
+      const end = () => {
+        tocResize.removeEventListener('pointermove', move);
+        tocResize.removeEventListener('lostpointercapture', end);
+        tocResize.classList.remove('dragging');
+        if (moved) saveTocWidth();
+      };
+      tocResize.setPointerCapture(e.pointerId);
+      tocResize.classList.add('dragging');
+      tocResize.addEventListener('pointermove', move);
+      tocResize.addEventListener('lostpointercapture', end);
+    });
+    tocResize.addEventListener('dblclick', () => resizeToc(TOC_DEFAULT));
+    tocResize.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      resizeToc(toc.offsetWidth + (e.key === 'ArrowRight' ? 16 : -16));
+    });
+
+    tocMode.onclick = () => {
+      const restorePosition = holdReadingPosition();
+      tocFloating = !tocFloating;
+      applyTocOpen();
+      restorePosition();
+      try { localStorage.setItem(TOC_FLOAT_KEY, tocFloating ? '1' : '0'); } catch (err) { /* 저장 실패 무시 */ }
+      updateTocActive();
+    };
+
+    tocToggle.onclick = () => {
+      const restorePosition = holdReadingPosition();
       tocOpen = !tocOpen;
       applyTocOpen();
-      if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+      restorePosition();
       try { localStorage.setItem(TOC_KEY, tocOpen ? '1' : '0'); } catch (err) { /* 저장 실패 무시 */ }
       updateTocActive();
     };
