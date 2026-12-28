@@ -1,8 +1,8 @@
 {
   "name": "markdown-annotate-highlighter",
-  "displayName": "Markdown Annotate Highlighter",
+  "displayName": "Markdown Annotate Highlighter for AI",
   "description": "%description%",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "greenoceanplanet",
   "icon": "media/icon.png",
   "repository": {

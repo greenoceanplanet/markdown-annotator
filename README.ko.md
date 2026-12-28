@@ -1,4 +1,4 @@
-# Markdown Annotate Highlighter
+# Markdown Annotate Highlighter for AI
 
 [English](README.md) | **한국어**
 
