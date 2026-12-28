@@ -1,63 +1,63 @@
-# Markdown Annotator
+# Markdown Annotate Highlighter
 
-마크다운 프리뷰에서 텍스트를 드래그한 뒤 옆에 뜨는 버튼으로 인라인 코멘트를 남기거나 형광펜으로 표시하고, 모아서 AI 에이전트용 프롬프트로 클립보드에 복사하는 VSCode 확장입니다.
+**English** | [한국어](README.ko.md)
 
-> ⚠️ 아직 VS Code 마켓플레이스에는 등록되어 있지 않습니다. 아래 [설치](#설치) 방법대로 `.vsix` 파일을 받아 직접 설치해야 합니다.
+Add comments and highlights right in the VS Code Markdown preview, then copy all your comments as a prompt for an AI agent. A collapsible table of contents is included.
 
-## 사용법
+> The buttons and dialogs are currently in Korean only. This page gives the English meaning next to each label.
 
-1. 마크다운 파일을 열고 프리뷰(`Ctrl+K V`)를 엽니다.
-2. 본문에서 텍스트를 드래그하면 선택 옆에 `💬`(코멘트)와 `🖍`(형광펜) 두 개의 작은 버튼이 뜹니다
-   (드래그만으로는 아무 것도 뜨지 않으므로, 복사 등 다른 목적의 선택을 방해하지 않습니다).
-   - `💬`를 누르면 입력창이 열려 코멘트를 남길 수 있습니다. 본문에 표시된 코멘트를 클릭하면 수정/삭제할 수 있습니다.
-   - `🖍`를 누르면 해당 부분에 노란 형광펜이 즉시 칠해집니다. 칠해진 부분을 클릭하면 메모 입력창이 열려, 그 형광펜에 대한 메모를 남기거나 수정·삭제할 수 있습니다(형광펜 자체는 별도 삭제 확인 없이 메모창의 "삭제" 버튼으로 지웁니다). 메모를 남긴 형광펜은 오른쪽 위에 작은 점으로 표시됩니다.
-3. 우측 하단 패널에서 코멘트 목록을 확인하고, 개별/전체 삭제나 복사가 가능합니다. 목록의 코멘트를 클릭하면 본문의 해당 위치로 스크롤 이동하며 노란색으로 잠깐 깜빡여 표시됩니다(본문에서 위치를 찾지 못한 코멘트는 안내 토스트가 뜹니다). 패널은 접으면 아이콘과 건수만 남고, 펼쳐야 "코멘트 복사" 버튼이 나타납니다.
-4. "코멘트 복사" 버튼을 누르면 AI 에이전트에 바로 붙여넣을 수 있는 프롬프트 형식으로 클립보드에 복사됩니다.
+## Usage
 
-코멘트와 형광펜은 브라우저(웹뷰) `localStorage`에 파일 경로별로 각각 저장되어, 프리뷰를 닫았다 열어도 유지됩니다.
+1. Open a Markdown file, then open the preview (`Ctrl+K V`).
+2. Drag to select text. Two small buttons appear next to the selection.
+   - `💬` opens a box where you can write a comment. Click a commented passage to edit or delete the comment.
+   - `🖍` highlights the selection right away. Click a highlight to add a memo to it, or to delete the highlight. A small dot marks highlights that have a memo.
+3. The panel at the bottom right lists your comments. Click one to jump to it in the text, or press `✕` to delete it. `비우기` (Clear) deletes all comments.
+4. Press `코멘트 복사` (Copy comments) to copy every comment to the clipboard as a prompt you can paste into an AI agent.
 
-또한 코멘트 패널을 펼치면 머리말에 톱니바퀴(⚙) 버튼이 나타나고, 이를 누르면 "표 가운데 배치" / "표 내용 가운데 정렬" 체크박스가 열려 마크다운 표(테이블)의 정렬을 즉시 켜고 끌 수 있습니다(문서별로 기억됩니다).
+Comments and highlights are saved separately for each file, so they are still there when you reopen the preview. If the text changes and a comment can no longer be placed, it stays in the list.
 
-프리뷰 왼쪽 위의 `☰` 버튼을 누르면 문서 제목으로 만든 목차가 왼쪽에 펼쳐지고, 다시 누르면 접힙니다. 항목을 클릭하면 해당 제목으로 이동하며, 현재 읽는 위치의 제목이 강조됩니다. 목차 위쪽의 `1단계`·`2단계`·`3단계`·`전체` 버튼으로 어느 단계의 제목까지 보일지 고를 수 있습니다(문서에 있는 단계에 맞춰 필요한 버튼만 나타납니다). 제목 옆의 화살표를 누르면 그 제목의 하위 목록만 접거나 펼 수 있습니다. 펼침 상태와 고른 단계는 기억됩니다.
+### Table of contents
 
-### "코멘트 복사" 결과 예시
+Press `☰` at the top left of the preview to open or close a table of contents built from the document's headings.
 
-"코멘트 복사" 버튼을 누르면 아래처럼 AI 에이전트에 그대로 붙여넣을 수 있는 형식으로 클립보드에 복사됩니다.
+- Click a heading to jump to it. The section you are reading is marked.
+- `1단계`, `2단계` and `3단계` (Level 1, 2 and 3) show headings down to that level, and `전체` (All) shows every heading. Only the buttons that are useful for the current document appear.
+- The arrow next to a heading folds or unfolds just that section.
+
+### Table alignment
+
+Open the comment panel and press `⚙` to center tables on the page (`표 가운데 배치`) or center the text in their cells (`표 내용 가운데 정렬`). Both are on by default, and the setting is saved for each file.
+
+### Example of copied comments
+
+The copied text uses Korean labels: file (`파일`), item to review (`검토대상`), location (`위치`), text (`본문`) and comment (`코멘트`).
 
 ```
 파일: d:/Documents/report.md
 
 [검토대상 1]
 - 위치: L42
-- 본문: "누적점유율 곡선이 상위로 갈수록 가파르게 휘는 탓에 최상위 구간의 집중도가 과소추정되는 문제가 있었다"
-- 코멘트: 팩트체크 해봐
-
-[검토대상 2]
-- 위치: L58
-- 본문: "법인 총가액은 60.5%(960.4조원→1,541.4조원) 늘어난 반면"
-- 코멘트: 이 수치 출처 확인 필요
+- 본문: "Revenue grew 60.5% year over year"
+- 코멘트: Please check the source of this figure
 ```
 
-## 설치
+## Installation
 
-1. [Releases](../../releases/latest) 페이지에서 최신 `review-notes-x.x.x.vsix` 파일을 다운로드합니다.
-2. VS Code를 열고 왼쪽 사이드바에서 **확장(Extensions)** 아이콘을 클릭합니다 (또는 `Ctrl+Shift+X`).
-3. 확장 패널 오른쪽 위의 **···** (더보기) 메뉴를 클릭합니다.
-4. **VSIX에서 설치...(Install from VSIX...)** 를 선택합니다.
-5. 방금 다운로드한 `.vsix` 파일을 선택합니다.
-6. 설치가 끝나면 VS Code를 재시작하거나 창을 다시 로드합니다.
+Search for `greenoceanplanet.markdown-annotate-highlighter` in the Extensions view (`Ctrl+Shift+X`).
 
-## 개발자용 — 소스에서 빌드/설치
+To install from a file instead, download the latest `.vsix` from [Releases](https://github.com/greenoceanplanet/markdown-annotator/releases/latest), then choose **···** > **Install from VSIX...** in the Extensions view.
 
-이 저장소를 직접 수정하며 개발할 때는 아래처럼 로컬에서 패키징·설치합니다. `media/review-notes.js` 등을 수정한 뒤 실제 확장에 반영할 때도 같은 명령으로 다시 패키징·재설치하면 됩니다.
+If you installed version 0.5.0 or earlier from a `.vsix`, uninstall it first. It has a different ID (`local.review-notes`), so VS Code treats it as a separate extension.
+
+## Development
+
+Open this folder in VS Code and press `F5` to try your changes in an Extension Development Host window. After editing the code, press `Ctrl+R` in that window to reload.
+
+To package the extension and install it locally, run:
 
 ```
 pnpm run release
 ```
 
-설치하지 않고 수정 결과를 바로 보려면 이 폴더를 VS Code로 열고 `F5` 를 눌러 확장 개발 호스트 창을 띄웁니다. 코드를 고친 뒤에는 그 창에서 `Ctrl+R` 을 누르면 다시 불러옵니다.
-
-`release` 는 패키징(`pnpm run package`)과 CLI 설치(`pnpm run install-ext`, 내부적으로 `code --install-extension`)를 이어서 실행합니다.
-`vsce` 는 `pnpm dlx` 로 그때그때 받아 쓰므로 따로 설치할 의존성은 없습니다.
-
-재설치 후에는 열려 있던 마크다운 프리뷰를 닫았다가 다시 열어야 새 스크립트가 적용됩니다.
+Then close and reopen any Markdown preview to load the new version.

@@ -1,9 +1,9 @@
 {
-  "name": "review-notes",
-  "displayName": "Markdown Annotator",
-  "description": "마크다운 프리뷰에서 텍스트를 드래그한 뒤 옆에 뜨는 버튼으로 인라인 코멘트나 형광펜 표시를 남기고, 모아서 AI 에이전트용 프롬프트로 클립보드에 복사합니다.",
-  "version": "0.5.0",
-  "publisher": "local",
+  "name": "markdown-annotate-highlighter",
+  "displayName": "Markdown Annotate Highlighter",
+  "description": "%description%",
+  "version": "0.5.1",
+  "publisher": "greenoceanplanet",
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "package": "pnpm dlx @vscode/vsce package --allow-missing-repository",
-    "install-ext": "node -e \"const v=require('./package.json').version;require('child_process').execSync('code --install-extension review-notes-'+v+'.vsix --force',{stdio:'inherit'})\"",
+    "install-ext": "node -e \"const p=require('./package.json');require('child_process').execSync('code --install-extension '+p.name+'-'+p.version+'.vsix --force',{stdio:'inherit'})\"",
     "release": "pnpm run package && pnpm run install-ext"
   },
   "contributes": {
